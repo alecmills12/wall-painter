@@ -1,15 +1,20 @@
 import math
+import sys
+from pathlib import Path
+
 import numpy as np
 
-from Kinematics import (
+# Let this file find params.py and kinematics.py in the folder above tests/
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from params import AREA_W, DELTA
+from kinematics import (
     fk_point,
     ik_point,
     motor_positions,
     jacobian_point,
-    AREA_W,
     length_to_steps,
     steps_to_length,
-    DELTA,
 )
 
 # Test 1: motor positions for the corner layout

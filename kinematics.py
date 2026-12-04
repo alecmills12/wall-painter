@@ -1,9 +1,6 @@
 import math
 import numpy as np
-
-
-# Drawing area width (m)
-AREA_W = 3.1
+from params import AREA_W, DELTA
 
 
 def motor_positions(m, h):
@@ -77,12 +74,6 @@ def jacobian_point(x, y, m, h):
     Jacobian = np.array([[dL1_dx, dL1_dy], [dL2_dx, dL2_dy]])
 
     return Jacobian
-
-
-# Belt per microstep (m): 20-tooth GT2 pulley = 40 mm of belt per rev, 200 steps x 16 microsteps
-BELT_PER_REV = 0.040
-MICROSTEPS_PER_REV = 200 * 16
-DELTA = BELT_PER_REV / MICROSTEPS_PER_REV  # 0.0125 mm = 1.25e-5 m
 
 
 def length_to_steps(L, L_home):

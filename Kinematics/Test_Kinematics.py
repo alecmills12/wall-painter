@@ -1,6 +1,7 @@
 import math
+import numpy as np
 
-from Kinematics import fk_point, ik_point, motor_positions
+from Kinematics import fk_point, ik_point, motor_positions, jacobian_point, AREA_W
 
 # Test 1: motor positions for the corner layout
 (x1, y1), (x2, y2) = motor_positions(0, 0.5)
@@ -37,3 +38,54 @@ for px, py in [(0.0, 0.0), (0.3, 1.5), (2.9, 0.2), (1.55, 1.88)]:
     )
 
 print("All step 2 tests passed")
+
+
+# Test 7: Jacobian matrix prints
+# ---------------------------------------------------------------- step 3: Jacobian
+M, H = 0.5, 0.7  # outboard layout
+POINTS = [(1.0, 1.0), (0.2, 0.3), (2.9, 1.8), (1.55, 0.94)]
+
+# Test 7: each row of J must be a unit vector (length 1)
+for px, py in POINTS:
+    J = jacobian_point(px, py, M, H)
+    len_row0 = np.linalg.norm(J[0])
+    len_row1 = np.linalg.norm(J[1])
+    assert math.isclose(len_row0, 1.0, abs_tol=1e-12), (
+        f"row 0 at {(px, py)} has length {len_row0}"
+    )
+    assert math.isclose(len_row1, 1.0, abs_tol=1e-12), (
+        f"row 1 at {(px, py)} has length {len_row1}"
+    )
+
+# Test 8: J must match a finite-difference estimate
+e = 1e-7  # nudge size (m)
+for px, py in POINTS:
+    J = jacobian_point(px, py, M, H)
+
+    L1_xp, L2_xp = ik_point(px + e, py, M, H)
+    L1_xm, L2_xm = ik_point(px - e, py, M, H)
+    L1_yp, L2_yp = ik_point(px, py + e, M, H)
+    L1_ym, L2_ym = ik_point(px, py - e, M, H)
+
+    J_num = np.array(
+        [
+            [(L1_xp - L1_xm) / (2 * e), (L1_yp - L1_ym) / (2 * e)],
+            [(L2_xp - L2_xm) / (2 * e), (L2_yp - L2_ym) / (2 * e)],
+        ]
+    )
+
+    assert np.allclose(J, J_num, atol=1e-6), (
+        f"Jacobian mismatch at {(px, py)}:\n{J}\nvs numeric\n{J_num}"
+    )
+
+# Test 9: on the centre line the two rows mirror each other
+for py in (0.2, 0.94, 1.8):
+    J = jacobian_point(AREA_W / 2, py, M, H)
+    assert math.isclose(J[0, 0], -J[1, 0], abs_tol=1e-12), (
+        f"x parts not opposite at y={py}: {J[:, 0]}"
+    )
+    assert math.isclose(J[0, 1], J[1, 1], abs_tol=1e-12), (
+        f"y parts not equal at y={py}: {J[:, 1]}"
+    )
+
+print("All step 3 tests passed")

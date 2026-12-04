@@ -49,3 +49,31 @@ def fk_point(L1, L2, m, h):
     x = u - m
     y = v - h
     return (x, y)
+
+
+def jacobian_point(x, y, m, h):
+    """Jacobian of the point-model IK (A.1.4).
+    Takes a carriage position (x, y) in metres.
+    Returns a 2x2 numpy array:
+        [[dL1/dx, dL1/dy],
+         [dL2/dx, dL2/dy]]
+
+    The maths: L1 = sqrt((x - x1)^2 + (y - y1)^2), so differentiating,
+        dL1/dx = (x - x1) / L1
+        dL1/dy = (y - y1) / L1
+    and the same for L2 with (x2, y2).
+    Each row is the UNIT VECTOR from that motor to the carriage.
+    """
+    # TODO step 3a: get the two pulley positions
+    (x1, y1), (x2, y2) = motor_positions(m, h)
+    # TODO step 3b: get the two belt lengths at (x, y)
+    L1, L2 = ik_point(x, y, m, h)
+    # TODO step 3c: build and return the 2x2 array
+    dL1_dx = (x - x1) / L1
+    dL1_dy = (y - y1) / L1
+    dL2_dx = (x - x2) / L2
+    dL2_dy = (y - y2) / L2
+
+    Jacobian = np.array([[dL1_dx, dL1_dy], [dL2_dx, dL2_dy]])
+
+    return Jacobian

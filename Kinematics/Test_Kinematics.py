@@ -1,7 +1,16 @@
 import math
 import numpy as np
 
-from Kinematics import fk_point, ik_point, motor_positions, jacobian_point, AREA_W
+from Kinematics import (
+    fk_point,
+    ik_point,
+    motor_positions,
+    jacobian_point,
+    AREA_W,
+    length_to_steps,
+    steps_to_length,
+    DELTA,
+)
 
 # Test 1: motor positions for the corner layout
 (x1, y1), (x2, y2) = motor_positions(0, 0.5)
@@ -89,3 +98,43 @@ for py in (0.2, 0.94, 1.8):
     )
 
 print("All step 3 tests passed")
+
+
+# ---------------------------------------------------------------- step 4: steps
+# Test 10: one full pulley revolution of belt = 3200 microsteps
+assert length_to_steps(1.000 + 0.040, 1.000) == 3200, (
+    "one rev should be 3200 microsteps"
+)
+
+# Test 11: shortening the belt gives negative steps
+assert length_to_steps(1.000 - 0.040, 1.000) == -3200, "reeling in should be negative"
+
+# Test 12: rounding to the nearest whole microstep
+assert length_to_steps(1.000 + 0.4 * DELTA, 1.000) == 0, (
+    "0.4 of a step should round down"
+)
+assert length_to_steps(1.000 + 0.6 * DELTA, 1.000) == 1, "0.6 of a step should round up"
+
+# Test 13: round trip, error never more than half a microstep
+for L in (0.8, 1.234567, 2.5, 3.9):
+    N = length_to_steps(L, 2.0)
+    err = abs(steps_to_length(N, 2.0) - L)
+    assert err <= DELTA / 2 + 1e-12, f"round-trip error {err} at L={L}"
+
+# Test 14: full chain, target point -> belt lengths -> steps -> belt lengths -> point
+M, H = 0.5, 0.7
+home = (AREA_W / 2, 0.94)
+L1_home, L2_home = ik_point(*home, M, H)
+for px, py in [(0.3, 0.2), (1.0, 1.0), (2.8, 1.7)]:
+    L1, L2 = ik_point(px, py, M, H)
+    N1, N2 = length_to_steps(L1, L1_home), length_to_steps(L2, L2_home)
+    x, y = fk_point(steps_to_length(N1, L1_home), steps_to_length(N2, L2_home), M, H)
+    err_mm = math.hypot(x - px, y - py) * 1000
+    print(f"  {(px, py)}: {N1:>7} / {N2:>7} steps, position error {err_mm:.4f} mm")
+    assert err_mm < 0.1, f"quantisation error too big at {(px, py)}: {err_mm:.4f} mm"
+
+# Test 15: works on arrays too (needed for the 4.2 grid)
+N = length_to_steps(np.array([1.000, 1.040, 0.960]), 1.000)
+assert list(N) == [0, 3200, -3200], f"array version wrong: {N}"
+
+print("All step 4 tests passed")

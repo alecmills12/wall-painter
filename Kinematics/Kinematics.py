@@ -77,3 +77,24 @@ def jacobian_point(x, y, m, h):
     Jacobian = np.array([[dL1_dx, dL1_dy], [dL2_dx, dL2_dy]])
 
     return Jacobian
+
+
+# Belt per microstep (m): 20-tooth GT2 pulley = 40 mm of belt per rev, 200 steps x 16 microsteps
+BELT_PER_REV = 0.040
+MICROSTEPS_PER_REV = 200 * 16
+DELTA = BELT_PER_REV / MICROSTEPS_PER_REV  # 0.0125 mm = 1.25e-5 m
+
+
+def length_to_steps(L, L_home):
+    """Belt length -> motor position in microsteps (4.1.4).
+    L: belt length (m). L_home: belt length at the homing position (m).
+    Returns the whole number of microsteps from home (positive = belt paid out).
+    Works on single numbers or numpy arrays.
+    """
+    N = np.rint((L - L_home) / DELTA)
+    return N.astype(int) if isinstance(N, np.ndarray) else int(N)
+
+
+def steps_to_length(N, L_home):
+    """Microsteps from home -> belt length (m). The inverse of length_to_steps."""
+    return L_home + N * DELTA

@@ -8,9 +8,10 @@ so gravity acts in the +y direction.
 """
 import numpy as np
 
-from kinematics import jacobian_point
+from kinematics import jacobian_point, ik_point
 
 G = 9.81  # m/s^2
+EA = 18.9e3  # Belt stiffness N
 
 
 def tensions(x, y, m, h, mass):
@@ -32,3 +33,35 @@ def tensions(x, y, m, h, mass):
     rhs = np.array([0,W])
     Tension = np.linalg.solve(J.T,rhs)  
     return Tension[0], Tension[1]
+
+EA = 18.9e3   # belt stiffness, N per unit strain (Table 11 / Appendix B.6)
+
+
+def belt_stretch(T, L, ea=EA):
+    """Stretch of one belt (m) under tension T (N) with length L (m).  dL = T * L / EA"""
+    delta_L = (T*L/ea)  # hooks law
+    return delta_L
+
+
+def stretch_error(x, y, m, h, mass, home, ea=EA):
+    """Carriage position error (m) caused by belt stretch at (x, y), relative to home.
+    home: (x, y) of the homing position. Returns the error vector (dx, dy) in metres.
+    """
+    T1, T2 = tensions(x,y,m,h,mass)
+    L1, L2 = ik_point(x,y,m,h)
+
+    T1_h, T2_h = tensions(*home,m,h,mass)
+    L1_h , L2_h = ik_point(*home,m,h)
+
+
+    # TODO step 7d: stretch of each belt at (x, y) and at home, using belt_stretch
+    #               hint: turn the pairs into numpy arrays so you can subtract them in one go
+    dL = np.array([belt_stretch(T1,L1,ea),
+                    belt_stretch(T2,L2,ea)])
+    dL_h = np.array([belt_stretch(T1_h,L1_h,ea),
+                        belt_stretch(T2_h,L2_h,ea)])
+    dL_error = dL - dL_h
+    J = jacobian_point(x,y,m,h)
+    dp = np.linalg.solve(J,dL_error)
+    return dp 
+    

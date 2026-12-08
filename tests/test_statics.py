@@ -33,3 +33,39 @@ for px, py in [(0.3, 0.2), (1.0, 1.0), (2.8, 1.7)]:
     assert np.allclose(net, 0, atol=1e-9), f"forces don't balance at {(px, py)}: {net}"
 
 print("All step 5 tests passed")
+
+from statics import EA, belt_stretch, stretch_error
+
+# ---------------------------------------------------------------- step 7: belt stretch (4.2.3)
+HOME = (AREA_W / 2, 0.94)
+
+# Test 19: Hooke's law hand calc: 10 N on 2 m of belt
+assert math.isclose(belt_stretch(10.0, 2.0), 10.0 * 2.0 / 18.9e3), "Hooke's law wrong"
+
+# Test 20: no tension, no stretch
+assert belt_stretch(0.0, 2.5) == 0.0, "zero tension should give zero stretch"
+
+# Test 21: at home the error is zero by definition (stretch is built into the zero)
+dp = stretch_error(*HOME, M, H, MASS, HOME)
+assert np.allclose(dp, 0, atol=1e-15), f"error at home should be zero, got {dp}"
+
+# Test 22: a stiffer belt gives a smaller error (10x stiffer -> 10x smaller)
+dp1 = stretch_error(1.0, 0.3, M, H, MASS, HOME)
+dp10 = stretch_error(1.0, 0.3, M, H, MASS, HOME, ea=10 * EA)
+assert np.allclose(dp10, dp1 / 10, rtol=1e-9), "error should scale with 1/EA"
+
+# Test 23: worst case over the usable area, printed for the report
+X, Y = np.meshgrid(np.linspace(0, AREA_W, 100), np.linspace(0, 1.88, 60))
+worst, where = 0.0, None
+for i in range(X.shape[0]):
+    for j in range(X.shape[1]):
+        T1, T2 = tensions(X[i, j], Y[i, j], M, H, MASS)
+        if min(T1, T2) < 0.25 * W or max(T1, T2) > 1.5 * W:
+            continue                          # outside the usable band, skip
+        err = np.linalg.norm(stretch_error(X[i, j], Y[i, j], M, H, MASS, HOME))
+        if err > worst:
+            worst, where = err, (round(X[i, j], 2), round(Y[i, j], 2))
+print(f"  worst stretch error in usable area: {worst * 1000:.3f} mm at {where}")
+assert worst < 0.002, "stretch error exceeds R2 (±2 mm)"
+
+print("All step 7 tests passed")

@@ -69,3 +69,34 @@ print(f"  worst stretch error in usable area: {worst * 1000:.3f} mm at {where}")
 assert worst < 0.002, "stretch error exceeds R2 (±2 mm)"
 
 print("All step 7 tests passed")
+
+from statics import PULLEY_R, best_counterweight, motor_torque
+
+# ---------------------------------------------------------------- step 8: counterweights (4.2.4)
+# Test 24: hand calc, tensions between 2 N and 6 N -> counterweight weighs 4 N
+m_cw = best_counterweight(np.array([2.0, 3.5, 6.0]))
+assert math.isclose(m_cw * 9.81, 4.0), f"counterweight weight should be 4 N, got {m_cw * 9.81}"
+
+# Test 25: a perfect counterweight means zero torque
+assert math.isclose(motor_torque(4.0, 4.0 / 9.81), 0.0, abs_tol=1e-12), "balanced should be zero torque"
+
+# Test 26: torque sign: belt tension above counterweight -> positive torque
+assert motor_torque(6.0, 4.0 / 9.81) > 0 and motor_torque(2.0, 4.0 / 9.81) < 0, "sign wrong"
+
+# Test 27: over the real usable area, the counterweight halves the worst torque
+X, Y = np.meshgrid(np.linspace(0, AREA_W, 100), np.linspace(0, 1.88, 60))
+all_T = []
+for i in range(X.shape[0]):
+    for j in range(X.shape[1]):
+        T1, T2 = tensions(X[i, j], Y[i, j], M, H, MASS)
+        if min(T1, T2) >= 0.25 * W and max(T1, T2) <= 1.5 * W:
+            all_T += [T1, T2]
+all_T = np.array(all_T)
+m_cw = best_counterweight(all_T)
+worst_no_cw = np.max(all_T) * PULLEY_R
+worst_cw = np.max(np.abs(motor_torque(all_T, m_cw)))
+print(f"  best counterweight: {m_cw * 1000:.0f} g each")
+print(f"  worst motor torque: {worst_no_cw * 1000:.1f} mN m without, {worst_cw * 1000:.1f} mN m with")
+assert worst_cw < worst_no_cw, "counterweight should reduce the worst torque"
+
+print("All step 8 tests passed")

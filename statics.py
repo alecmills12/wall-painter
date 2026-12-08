@@ -7,11 +7,14 @@ Frame: origin at the top-left of the drawing area, x right, y DOWN,
 so gravity acts in the +y direction.
 """
 import numpy as np
-
 from kinematics import jacobian_point, ik_point
+import math
 
+
+PULLEY_R = 20 * 0.002 / (2 * math.pi)   # 20T GT2 pulley radius, ~6.37 mm
 G = 9.81  # m/s^2
-EA = 18.9e3  # Belt stiffness N
+EA = 18.9e3   # belt stiffness, N per unit strain (Table 11 / Appendix B.6)
+
 
 
 def tensions(x, y, m, h, mass):
@@ -34,9 +37,6 @@ def tensions(x, y, m, h, mass):
     Tension = np.linalg.solve(J.T,rhs)  
     return Tension[0], Tension[1]
 
-EA = 18.9e3   # belt stiffness, N per unit strain (Table 11 / Appendix B.6)
-
-
 def belt_stretch(T, L, ea=EA):
     """Stretch of one belt (m) under tension T (N) with length L (m).  dL = T * L / EA"""
     delta_L = (T*L/ea)  # hooks law
@@ -53,9 +53,6 @@ def stretch_error(x, y, m, h, mass, home, ea=EA):
     T1_h, T2_h = tensions(*home,m,h,mass)
     L1_h , L2_h = ik_point(*home,m,h)
 
-
-    # TODO step 7d: stretch of each belt at (x, y) and at home, using belt_stretch
-    #               hint: turn the pairs into numpy arrays so you can subtract them in one go
     dL = np.array([belt_stretch(T1,L1,ea),
                     belt_stretch(T2,L2,ea)])
     dL_h = np.array([belt_stretch(T1_h,L1_h,ea),
@@ -64,4 +61,24 @@ def stretch_error(x, y, m, h, mass, home, ea=EA):
     J = jacobian_point(x,y,m,h)
     dp = np.linalg.solve(J,dL_error)
     return dp 
-    
+
+
+
+def best_counterweight(T_values):
+    """Counterweight mass (kg) that minimises the worst-case motor torque.
+    T_values: every belt tension (N) across the usable area (an array, both belts).
+    """
+    # TODO step 8a: find the smallest and largest tension in T_values
+    #               hint: np.min, np.max
+    T_lo = np.min(T_values)
+    T_hi = np.max(T_values)
+    T_average = (T_lo + T_hi)/2 
+
+    counter_mass = T_average/G
+    return counter_mass
+
+def motor_torque(T, m_cw, r=PULLEY_R):
+    """Torque (N m) the motor must hold: (T - counterweight weight) * pulley radius."""
+    motor_T = (T- m_cw*G)*r
+    return motor_T
+

@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from params import AREA_W
 from kinematics import ik_point, jacobian_point
 from statics import tensions
+from Analysis import belt_length_range, counterweight_travel, make_grid, usable_mask
 
 # ---------------------------------------------------------------- step 5: tensions (4.2)
 M, H, MASS = 0.5, 0.7, 0.5          # outboard layout, 0.5 kg carriage
@@ -100,3 +101,36 @@ print(f"  worst motor torque: {worst_no_cw * 1000:.1f} mN m without, {worst_cw *
 assert worst_cw < worst_no_cw, "counterweight should reduce the worst torque"
 
 print("All step 8 tests passed")
+
+from statics import DETENT_TORQUE, holding_margin, holds
+
+# ---------------------------------------------------------------- step 9: usable mask
+X, Y = make_grid()
+mask = usable_mask(X, Y, M, H, MASS)
+# Test 28: same answer as the 4.2 figure for the outboard layout
+assert math.isclose(mask.mean() * 100, 97.9, abs_tol=0.1), f"usable % = {mask.mean() * 100:.1f}"
+# Test 29: the corner layout too
+assert math.isclose(usable_mask(X, Y, 0.0, 0.5, MASS).mean() * 100, 75.6, abs_tol=0.1)
+
+# ---------------------------------------------------------------- step 10: holding torque (4.2.5)
+# Test 30: hand checks
+assert math.isclose(holding_margin(0.010, 0.020), 2.0), "20 vs 10 should be 2x"
+assert math.isclose(holding_margin(-0.010, 0.020), 2.0), "sign of torque shouldn't matter"
+assert holds(0.010, 0.020) and not holds(0.010, 0.012), "1.5 safety factor check wrong"
+
+# Report value (only once you've filled in DETENT_TORQUE)
+if DETENT_TORQUE is not None:
+    worst = 0.0194   # N m, from step 8 (replace with the variable if you keep it)
+    print(f"  detent margin: {holding_margin(worst, DETENT_TORQUE):.2f}x, "
+          f"holds with SF {1.5}: {holds(worst, DETENT_TORQUE)}")
+
+# ---------------------------------------------------------------- step 11: counterweight travel (4.2.6)
+L1_min, L1_max, L2_min, L2_max = belt_length_range(X, Y, mask, M, H)
+# Test 31: by symmetry both belts cover the same range
+assert math.isclose(L1_min, L2_min, rel_tol=1e-9) and math.isclose(L1_max, L2_max, rel_tol=1e-9)
+# Test 32: hand check of travel
+assert math.isclose(counterweight_travel(1.0, 3.5), 2.5)
+travel = counterweight_travel(L1_min, L1_max)
+print(f"  belt length {L1_min:.2f} to {L1_max:.2f} m, counterweight travel {travel:.2f} m")
+
+print("All steps 9-11 tests passed")

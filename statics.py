@@ -82,3 +82,20 @@ def motor_torque(T, m_cw, r=PULLEY_R):
     motor_T = (T- m_cw*G)*r
     return motor_T
 
+DETENT_TORQUE = None   # N m, unpowered detent torque of YOUR motor (datasheet, or measure it)
+                    # TODO: fill in. Typical NEMA 17: 0.015-0.030 N m
+SAFETY_FACTOR = 1.5    # margin required to count as a pass (justify in the report)
+
+
+def holding_margin(torque_needed, torque_available):
+    """How many times over the motor can hold the load. > 1 holds, < 1 slips."""
+    # TODO step 10a: one line, available divided by needed
+    #                hint: use abs() on torque_needed, since torque can be negative
+    hold_margin = abs(torque_available/torque_needed)
+    return hold_margin
+
+def holds(torque_needed, torque_available, sf=SAFETY_FACTOR):
+    """True if the motor holds the load with the required safety factor."""
+    # TODO step 10b: one line using holding_margin and sf
+    return holding_margin(torque_needed, torque_available) >= sf
+        

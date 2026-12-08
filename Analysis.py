@@ -2,8 +2,8 @@
 """Grid-based analysis across the drawing area (Sections 4.2-4.5)."""
 import numpy as np
 
-from kinematics import AREA_W
-from statics import tensions
+from kinematics import AREA_W, ik_point
+from statics import tensions, G
 
 AREA_H = 1.88   # drawing area height (m)
 
@@ -31,10 +31,44 @@ def tension_map(X, Y, m, h, mass):
     return T1,T2
             
 
-        
-# Test
-X, Y = make_grid(5, 3)
-T1, T2 = tension_map(X, Y, 0.5, 0.7, 0.5)
-print(T1)
-print("grid centre:", T1[1, 2], T2[1, 2])
-print("direct:     ", tensions(1.55, 0.94, 0.5, 0.7, 0.5))
+    
+
+def usable_mask(X, Y, m, h, mass, lo=0.25, hi=1.5):
+    """True/False grid: True where both belt tensions are within lo*W to hi*W (Section 4.4)."""
+    T1,T2 = tension_map(X,Y,m,h,mass)
+    weight = mass * G
+
+    T_min = np.minimum(T1, T2)
+    T_max = np.maximum(T1,T2)
+    mask = (T_min >= lo * weight) & (T_max <= hi *weight)
+    return mask
+
+
+def belt_length_range(X, Y, mask, m, h):
+    """Shortest and longest length of each belt over the usable area.
+    Returns (L1_min, L1_max, L2_min, L2_max) in metres.
+    """
+    # TODO step 11a: belt lengths over the whole grid
+    #                hint: ik_point works on whole arrays, so ik_point(X, Y, m, h) gives two grids
+    L1, L2 = ik_point(X,Y,m,h)
+    L1_usable = L1[mask]
+    L2_usable = L2[mask]
+
+    L1_min = np.min(L1_usable)
+    L1_max = np.max(L1_usable)
+    L2_min = np.min(L2_usable)
+    L2_max = np.max(L2_usable)
+
+    return L1_min,L1_max, L2_min, L2_max 
+
+def counterweight_travel(L_min, L_max):
+    """Vertical distance the counterweight moves (m) = range of belt length."""
+    # TODO step 11d: one line
+    return L_max-L_min
+
+
+if __name__ == "__main__":
+    X, Y = make_grid(5, 3)
+    T1, T2 = tension_map(X, Y, 0.5, 0.7, 0.5)
+    print(T1)
+    # ...rest of the check, indented

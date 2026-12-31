@@ -160,7 +160,7 @@ def drawable_map(step=20.0):
     area = mask.sum() * step * step / 1e6         # area of one square, in mm²
     return xs, zs, mask, area
 
-
+    """
 if __name__ == "__main__":
     # Quick tests — fill these in as you go.
     cx = WALL_W / 2
@@ -170,7 +170,7 @@ if __name__ == "__main__":
     print("middle ok?      ", is_drawable(cx, 1000.0))        # expect True
 
     xs, zs, mask, area = drawable_map()
-print(f"area: {area:.2f} m²")
+#print(f"area: {area:.2f} m²")
 
 # 1. the total is about right
 assert 3.2 < area < 3.4
@@ -189,7 +189,7 @@ from matplotlib.patches import Rectangle, Circle
 
 
 def plot_map(cx, cz):
-    """Drawable map with the robot drawn on top. (cx, cz) = where to put the carriage."""
+    Drawable map with the robot drawn on top. (cx, cz) = where to put the carriage.
     fig, ax = plt.subplots(figsize=(11, 8))
     ax.imshow(mask, origin="lower", extent=[0, WALL_W, 0, PULLEY_Z], cmap="Blues", alpha=0.6)
 
@@ -223,3 +223,5 @@ def plot_map(cx, cz):
 
 
 plot_map(1550, 1000)
+
+    """

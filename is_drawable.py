@@ -15,7 +15,7 @@ Fill in the TODOs. Test each function on its own before moving on.
 import numpy as np
 
 # ---------------------------------------------------------------- parameters
-# TODO: check every number here against your own geometry/kinematics file.
+# check every number here against your own geometry/kinematics file.
 WALL_W = 3100.0               # mm, wall width (check)
 PULLEY_Z = 2150.0             # mm, height of pulley centres
 P1 = np.array([60.0, PULLEY_Z])            # left pulley  (x, z)
@@ -38,6 +38,8 @@ T_MAX = SAFETY * HOLD_TORQUE/ (PULLEY_R /1000)            # TODO
 
 MIN_ANGLE_DEG = 10.0          # optional check, see belt_angle_ok()
 
+BELT_MIN = 600.0
+BELT_MAX = 3200.0
 
 # ---------------------------------------------------------------- 1. margins
 def in_margins(x, z):
@@ -109,21 +111,32 @@ def belt_tensions(x, z):
     return T1, T2
 
 # ---------------------------------------------------------------- 4. angle
+def belt_ok(x, z):
+    """True if the left weight is still partly inside its pipe."""
+    c = np.array([x, z])              # where the carriage is
+    v = P1 - c                        # arrow from the carriage to the left pulley
+    length = np.linalg.norm(v)        # how long that arrow is, in mm
+    return BELT_MIN <= length <= BELT_MAX
+
+
+assert belt_ok(1550, 1550) 
+print(True)                     # home
+assert belt_ok(2450, 240)
+print(True)                     # far bottom corner
+assert not belt_ok(300, 1740)  
+print(False)                 # too close to the left pulley
+
 
 # ---------------------------------------------------------------- the main one
 def is_drawable(x, z):
-    """Combine the checks. Returns True/False for one point.
-
-    HINT: bail out early — if it's not in the margins, don't bother with
-    the statics (and it avoids a singular matrix right at a pulley).
-    """
     if not in_margins(x, z):
         return False
+    if not belt_ok(x, z):           # new
+        return False
     T1, T2 = belt_tensions(x, z)
-    tight_enough = T1 >= T_MIN and T2 >= T_MIN     # same check for T2
-    not_too_much = T1 <= T_MAX and T2 <= T_MAX     # same check for T2
+    tight_enough = T1 >= T_MIN and T2 >= T_MIN
+    not_too_much = T1 <= T_MAX and T2 <= T_MAX
     return tight_enough and not_too_much
-
 
 print("margins ok:", in_margins(1550, 1000))
 print("tensions:  ", belt_tensions(1550, 1000))
@@ -159,6 +172,8 @@ def drawable_map(step=20.0):
 
     area = mask.sum() * step * step / 1e6         # area of one square, in mm²
     return xs, zs, mask, area
+
+# ---------------------------------------------------------------- 
 
     """
 if __name__ == "__main__":
@@ -225,3 +240,4 @@ def plot_map(cx, cz):
 plot_map(1550, 1000)
 
     """
+    

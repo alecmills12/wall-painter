@@ -22,10 +22,10 @@ from is_drawable import is_drawable
 PICTURE = "mona.jpg"        # put the picture in the same folder
 HEIGHT_MM = 300           # how tall to draw it. Start small!
 CENTRE_X = 1550.0           # where the middle of the picture goes on the wall
-CENTRE_Z = 1330
+CENTRE_Z = 990
 
-DOT_MM = 2     # dot size. Measure a real one!
-MAX_INK = 0.5          # the darkest areas are half covered in ink
+DOT_MM = 0.5     # dot size. Measure a real one!
+MAX_INK = 0.7          # the darkest areas are half covered in ink
 
 HOME_X = 1550.0             # the home mark on the wall = robot (0, 0)
 HOME_Z = 1550.0
